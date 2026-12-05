@@ -21,7 +21,10 @@ def get_session_duration(sessions: Sequence[Session]) -> float:
     return round(sum(session.duration for session in sessions) / len(sessions), 2)
 
 def get_daily_session_count(sessions: Sequence[Session]) -> float:
-    raise NotImplementedError
+    if not sessions:
+        return 0.0
+    active_days = {(session.user_id, session.started_at.date()) for session in sessions}
+    return round(len(sessions) / len(active_days), 2)
 
 def get_average_session_count(sessions: Sequence[Session]) -> float:
     raise NotImplementedError

@@ -1,6 +1,10 @@
 from datetime import datetime, timedelta
 
-from case_user_sessions.analytics import get_session_duration, get_time_to_conversion
+from case_user_sessions.analytics import (
+    get_daily_session_count,
+    get_session_duration,
+    get_time_to_conversion,
+)
 from case_user_sessions.models import PageVisit, Session
 
 START = datetime(2023, 5, 6, 20, 43, 45)
@@ -65,3 +69,33 @@ def test_session_duration_uses_recorded_duration():
         PageVisit("conversion", START + timedelta(seconds=10)),
     ))
     assert get_session_duration([session]) == 1200.0
+
+def test_daily_session_count():
+    next_day = START + timedelta(days=1)
+    sessions = [Session("user0", START, 10, ()) for _ in range(2)]
+    sessions += [Session("user0", next_day, 10, ())]
+    sessions += [Session("user1", START, 10, ()) for _ in range(3)]
+    sessions += [Session("user1", next_day, 10, ())]
+    result = get_daily_session_count(sessions)
+    assert result == 1.75
+    assert isinstance(result, float)
+
+def test_daily_session_count_empty():
+    assert get_daily_session_count([]) == 0.0
+
+def test_daily_session_count_same_day_different_users():
+    sessions = [Session(user, START, 10, ()) for user in ("user0", "user1")]
+    assert get_daily_session_count(sessions) == 1.0
+
+def test_daily_session_count_rounding():
+    sessions = [Session("user0", START + timedelta(days=i), 10, ())
+                for i in (0, 0, 1, 2)]
+    assert get_daily_session_count(sessions) == 1.33
+
+def test_daily_session_count_uses_start_date():
+    before_midnight = datetime(2023, 5, 6, 23, 59)
+    after_midnight = before_midnight + timedelta(minutes=2)
+    sessions = [Session("user0", before_midnight, 180, (
+        PageVisit("page0", after_midnight),
+    )), Session("user0", after_midnight, 10, ())]
+    assert get_daily_session_count(sessions) == 1.0
