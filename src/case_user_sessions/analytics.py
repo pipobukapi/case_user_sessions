@@ -2,7 +2,18 @@ from collections.abc import Sequence
 from .models import Session
 
 def get_time_to_conversion(sessions: Sequence[Session]) -> float:
-    raise NotImplementedError
+    total = 0.0
+    count = 0
+    for session in sessions:
+        first = min(
+            (visit.visited_at for visit in session.visits
+             if visit.page == "conversion"),
+            default=None,
+        )
+        if first is not None:
+            total += (first - session.started_at).total_seconds()
+            count += 1
+    return round(total / count, 2) if count else 0.0
 
 def get_session_duration(sessions: Sequence[Session]) -> float:
     raise NotImplementedError
