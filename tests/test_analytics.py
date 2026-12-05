@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from case_user_sessions.analytics import (
+    get_average_session_count,
     get_daily_session_count,
     get_session_duration,
     get_time_to_conversion,
@@ -99,3 +100,27 @@ def test_daily_session_count_uses_start_date():
         PageVisit("page0", after_midnight),
     )), Session("user0", after_midnight, 10, ())]
     assert get_daily_session_count(sessions) == 1.0
+
+def test_average_session_count():
+    sessions = [Session(user, START, 10, ()) for user in
+                ("user0", "user0", "user0", "user1", "user1")]
+    result = get_average_session_count(sessions)
+    assert result == 2.5
+    assert isinstance(result, float)
+
+def test_average_session_count_empty():
+    assert get_average_session_count([]) == 0.0
+
+def test_average_session_count_single_user():
+    sessions = [Session("user0", START + timedelta(days=i), 10, ())
+                for i in range(3)]
+    assert get_average_session_count(sessions) == 3.0
+
+def test_average_session_count_unique_users():
+    sessions = [Session(f"user{i}", START, 10, ()) for i in range(4)]
+    assert get_average_session_count(sessions) == 1.0
+
+def test_average_session_count_rounding():
+    sessions = [Session(user, START, 10, ()) for user in
+                ("user0", "user0", "user1", "user2")]
+    assert get_average_session_count(sessions) == 1.33

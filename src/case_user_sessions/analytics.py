@@ -27,4 +27,7 @@ def get_daily_session_count(sessions: Sequence[Session]) -> float:
     return round(len(sessions) / len(active_days), 2)
 
 def get_average_session_count(sessions: Sequence[Session]) -> float:
-    raise NotImplementedError
+    if not sessions:
+        return 0.0
+    users = {session.user_id for session in sessions}
+    return round(len(sessions) / len(users), 2)
