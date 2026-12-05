@@ -16,7 +16,9 @@ def get_time_to_conversion(sessions: Sequence[Session]) -> float:
     return round(total / count, 2) if count else 0.0
 
 def get_session_duration(sessions: Sequence[Session]) -> float:
-    raise NotImplementedError
+    if not sessions:
+        return 0.0
+    return round(sum(session.duration for session in sessions) / len(sessions), 2)
 
 def get_daily_session_count(sessions: Sequence[Session]) -> float:
     raise NotImplementedError
