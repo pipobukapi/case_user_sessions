@@ -10,18 +10,21 @@ from case_user_sessions.models import PageVisit, Session
 
 START = datetime(2023, 5, 6, 20, 43, 45)
 
+# Build test visits from offsets relative to a fixed session start.
 def make_session(*visits):
     return Session("user0", START, 1200, tuple(
         PageVisit(page, START + timedelta(seconds=seconds))
         for page, seconds in visits
     ))
 
+# Conversion metrics must exclude sessions without a target action.
 def test_time_to_conversion():
     sessions = [make_session(("page0", 10), ("conversion", 100)),
                 make_session(("conversion", 200)),
                 make_session(("page0", 20))]
     assert get_time_to_conversion(sessions) == 150.0
 
+# Deliberately reverse conversion timestamps to verify earliest-event selection.
 def test_first_conversion():
     assert get_time_to_conversion([
         make_session(("conversion", 200), ("conversion", 50))
@@ -65,12 +68,14 @@ def test_session_duration_rounding():
     sessions = [Session("user0", START, n, ()) for n in (1, 2, 2)]
     assert get_session_duration(sessions) == 1.67
 
+# A short visit interval must not replace the recorded session duration.
 def test_session_duration_uses_recorded_duration():
     session = Session("user0", START, 1200, (
         PageVisit("conversion", START + timedelta(seconds=10)),
     ))
     assert get_session_duration([session]) == 1200.0
 
+# Seven sessions distributed over four distinct user-days yield 1.75.
 def test_daily_session_count():
     next_day = START + timedelta(days=1)
     sessions = [Session("user0", START, 10, ()) for _ in range(2)]
@@ -93,6 +98,7 @@ def test_daily_session_count_rounding():
                 for i in (0, 0, 1, 2)]
     assert get_daily_session_count(sessions) == 1.33
 
+# A visit after midnight must not change the session start date.
 def test_daily_session_count_uses_start_date():
     before_midnight = datetime(2023, 5, 6, 23, 59)
     after_midnight = before_midnight + timedelta(minutes=2)
@@ -101,6 +107,7 @@ def test_daily_session_count_uses_start_date():
     )), Session("user0", after_midnight, 10, ())]
     assert get_daily_session_count(sessions) == 1.0
 
+# Repeated sessions by the same user must share one denominator entry.
 def test_average_session_count():
     sessions = [Session(user, START, 10, ()) for user in
                 ("user0", "user0", "user0", "user1", "user1")]

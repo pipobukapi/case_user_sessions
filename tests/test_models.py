@@ -7,6 +7,7 @@ from case_user_sessions.models import PageVisit, Session
 
 START = datetime(2023, 5, 6, 20, 43, 45)
 
+# Verify that the session and its nested visit preserve the supplied values.
 def test_session_fields():
     visit = PageVisit("page0", START)
     session = Session("user0", START, 1192, (visit,))
@@ -20,10 +21,12 @@ def test_session_fields():
 def test_empty_session():
     assert Session("user0", START, 0, ()).visits == ()
 
+# Direct model construction must reject negative durations.
 def test_negative_duration():
     with pytest.raises(ValueError):
         Session("user0", START, -1, ())
 
+# Both record types must reject attribute reassignment.
 def test_models_are_frozen():
     visit = PageVisit("page0", START)
     session = Session("user0", START, 10, (visit,))
